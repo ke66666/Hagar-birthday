@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jojo - Birthday</title>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Amiri:wght@400;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+html,body{
+background:#000;
+color:white;
+font-family:'Cairo',sans-serif;
+overflow-x:hidden;
+}
+
+/* INTRO SYNC CANVASES */
+canvas#matrixCanvas{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+z-index:500;
+pointer-events:none;
+filter:blur(3px);
+opacity:0;
+transition:opacity 1.5s ease-in-out;
+}
+
+canvas#mainCanvas{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+z-index:510;
+pointer-events:none;
+opacity:0;
+transition:opacity 1.2s ease-in-out;
+}
+
+/* OFFICIAL PAGE BG CANVAS */
+canvas#bgCanvas{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+z-index:1;
+pointer-events:none;
+transition:filter 2s;
+}
+
+.blurred{filter:blur(6px) brightness(.4)}
+
+/* LOGIN */
+#login-screen{
+position:fixed;
+inset:0;
+background:black;
+display:flex;
+justify-content:center;
+align-items:center;
+z-index:2000;
+padding:20px;
+}
+
+.login-card{
+width:100%;
+max-width:400px;
+border:2px solid #ff1493;
+border-radius:20px;
+padding:30px;
+text-align:center;
+box-shadow:0 0 20px #ff1493;
+background:rgba(0,0,0,.9);
+}
+
+#passInput{
+width:100%;
+padding:12px;
+margin:20px 0;
+background:transparent;
+border:1px solid #ff1493;
+border-radius:10px;
+color:white;
+text-align:center;
+font-size:18px;
+outline:none;
+}
+
+.login-btn{
+width:100%;
+padding:12px;
+background:#ff1493;
+border:none;
+border-radius:30px;
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+/* MAIN */
+#main-content{
+display:none;
+opacity:0;
+transition:opacity 1.2s ease-in-out;
+position:relative;
+z-index:100;
+padding:5vw;
+text-align:center;
+}
+
+.fade-item{
+opacity:0;
+transform:translateY(40px);
+transition:1.5s;
+margin-bottom:60px;
+}
+
+.fade-item.show{
+opacity:1;
+transform:translateY(0);
+}
+
+/* TIMERS */
+.timer-container{margin-bottom:30px}
+
+.timer-label{
+color:#ff1493;
+font-size:14px;
+margin-bottom:10px;
+display:block;
+font-weight:bold;
+}
+
+.counter-grid{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:8px;
+margin-bottom:15px;
+}
+
+.unit{
+background:#ff1493;
+padding:8px;
+border-radius:10px;
+min-width:65px;
+box-shadow:0 0 10px #ff1493;
+}
+
+.unit span{
+display:block;
+font-size:18px;
+font-weight:bold;
+}
+
+.unit label{font-size:10px}
+
+/* MUSIC PLAYER */
+.music-player{
+width:100%;
+max-width:440px;
+margin:35px auto 20px;
+padding:22px;
+background:linear-gradient(145deg,#191019,#080808 70%);
+border:1px solid rgba(255,20,147,.45);
+border-radius:25px;
+box-shadow:0 0 25px rgba(255,20,147,.13);
+text-align:center;
+touch-action:pan-y;
+user-select:none;
+}
+
+.player-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+}
+
+.player-header span:first-child{
+font-size:12px;
+letter-spacing:2px;
+color:#ff1493;
+font-weight:bold;
+}
+
+.player-status{
+font-size:10px;
+color:#aaa;
+}
+
+.album-cover{
+width:100%;
+aspect-ratio:1/1;
+max-height:340px;
+object-fit:cover;
+border-radius:17px;
+box-shadow:0 8px 30px rgba(255,20,147,.2);
+transition:opacity .25s,transform .25s;
+}
+
+.album-cover.changing{
+opacity:.3;
+transform:scale(.96);
+}
+
+.song-info{
+margin:20px 0;
+text-align:right;
+}
+
+.song-title{
+font-size:21px;
+font-weight:bold;
+color:white;
+}
+
+.artist-name{
+font-size:13px;
+color:#aaa;
+margin-top:4px;
+}
+
+.player-controls{
+display:flex;
+justify-content:center;
+align-items:center;
+gap:30px;
+margin:20px 0;
+direction:ltr;
+}
+
+.control-btn{
+background:none;
+border:none;
+color:#ddd;
+font-size:25px;
+cursor:pointer;
+transition:.2s;
+}
+
+.control-btn:hover{color:#ff1493}
+
+.play-btn{
+width:57px;
+height:57px;
+border-radius:50%;
+background:#ff1493;
+color:white;
+font-size:24px;
+display:flex;
+align-items:center;
+justify-content:center;
+box-shadow:0 0 18px rgba(255,20,147,.45);
+}
+
+.play-btn:hover{
+background:#ff4ba9;
+color:white;
+transform:scale(1.06);
+}
+
+.progress-area{direction:ltr}
+
+.progress-bar{
+width:100%;
+height:5px;
+background:#393039;
+border-radius:10px;
+cursor:pointer;
+overflow:hidden;
+}
+
+.progress-fill{
+width:0%;
+height:100%;
+background:#ff1493;
+border-radius:10px;
+}
+
+.time-labels{
+display:flex;
+justify-content:space-between;
+font-size:10px;
+color:#999;
+margin-top:8px;
+}
+
+.playlist-title{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-top:25px;
+margin-bottom:12px;
+font-size:13px;
+color:#ff1493;
+font-weight:bold;
+}
+
+.track-list{
+display:flex;
+flex-direction:column;
+gap:7px;
+}
+
+.track{
+display:flex;
+align-items:center;
+gap:12px;
+padding:9px;
+border-radius:12px;
+background:rgba(255,255,255,.035);
+cursor:pointer;
+text-align:right;
+transition:.2s;
+border:1px solid transparent;
+}
+
+.track.active{
+background:rgba(255,20,147,.12);
+border-color:rgba(255,20,147,.35);
+}
+
+.track img{
+width:43px;
+height:43px;
+object-fit:cover;
+border-radius:7px;
+}
+
+.track-info{
+flex:1;
+min-width:0;
+}
+
+.track-name{
+font-size:12px;
+font-weight:bold;
+}
+
+.track-artist{
+font-size:10px;
+color:#999;
+margin-top:3px;
+}
+
+.track-number{
+font-size:11px;
+color:#ff1493;
+}
+
+.player-hint{
+font-size:10px;
+color:#666;
+margin-top:17px;
+}
+
+/* QUOTES */
+.poem-main-title{
+color:#ff1493;
+margin-top:50px;
+text-shadow:0 0 15px #ff1493;
+font-size:1.8rem;
+font-weight:bold;
+}
+
+.text-box{
+background:rgba(255,20,147,.05);
+border:1px solid rgba(255,20,147,.2);
+border-right:5px solid #ff1493;
+padding:25px;
+border-radius:15px;
+line-height:2.2;
+max-width:750px;
+margin:15px auto 30px;
+font-family:'Amiri',serif;
+font-size:1.15rem;
+white-space:pre-line;
+text-align:center;
+box-shadow:0 5px 15px rgba(0,0,0,.3);
+min-height:90px;
+}
+
+@media(min-width:768px){
+#main-content{padding:35px}
+.music-player{padding:25px}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+<canvas id="mainCanvas"></canvas>
+<canvas id="bgCanvas"></canvas>
+
+<audio id="introMusic" preload="auto">
+    <source src="birthday.mp3" type="audio/mpeg">
+</audio>
+
+<!-- LOGIN -->
+<div id="login-screen">
+    <div class="login-card">
+        <div style="font-size:50px">🎂</div>
+        <h2 style="color:#ff1493">JOJO Birthday</h2>
+        <input type="password" id="passInput" placeholder="Enter password">
+        <button class="login-btn" onclick="checkPass()">Log in</button>
+    </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main-content">
+
+    <div class="fade-item">
+
+        <h1 style="color:#ff1493;margin-bottom:20px;">
+            Happy Birthday Jojo 🎂
+        </h1>
+
+        <!-- AGE TIMER -->
+        <div class="timer-container">
+            <label class="timer-label">عمرك الآن ❤️</label>
+            <div class="counter-grid" id="ageTimer"></div>
+        </div>
+
+        <!-- NEXT BIRTHDAY -->
+        <div class="timer-container">
+            <label class="timer-label">متبقي على عيد ميلادك القادم 🎈</label>
+            <div class="counter-grid" id="nextBirthdayTimer"></div>
+        </div>
+
+        <!-- MUSIC PLAYER -->
+        <div class="music-player" id="musicPlayer">
+
+            <div class="player-header">
+                <span>JOJO'S PLAYLIST ♡</span>
+                <span class="player-status" id="playerStatus">READY TO PLAY</span>
+            </div>
+
+            <img
+                src="covers/i-wanna-be-yours.jpg"
+                class="album-cover"
+                id="albumCover"
+                alt="Album Cover"
+            >
+
+            <div class="song-info">
+                <div class="song-title" id="songTitle">
+                    I Wanna Be Yours
+                </div>
+
+                <div class="artist-name" id="artistName">
+                    Arctic Monkeys
+                </div>
+            </div>
+
+            <!-- PROGRESS -->
+            <div class="progress-area">
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+                <div class="time-labels">
+                    <span id="currentTime">0:00</span>
+                    <span id="duration">0:00</span>
+                </div>
+            </div>
+
+            <!-- CONTROLS -->
+            <div class="player-controls">
+
+                <button class="control-btn"
+                    onclick="previousSong()" aria-label="Previous">
+                    ⏮
+                </button>
+
+                <button class="control-btn play-btn"
+                    id="playBtn" onclick="toggleMusic()"
+                    aria-label="Play">
+                    ▶
+                </button>
+
+                <button class="control-btn"
+                    onclick="nextSong()" aria-label="Next">
+                    ⏭
+                </button>
+
+            </div>
+
+            <!-- PLAYLIST -->
+            <div class="playlist-title">
+                <span>قائمة الأغاني</span>
+                <span>3 SONGS ♡</span>
+            </div>
+
+            <div class="track-list" id="trackList"></div>
+
+            <div class="player-hint">
+                اسحبي يمين أو شمال للتنقل بين الأغاني ♡
+            </div>
+
+            <audio id="bgMusic" preload="metadata"></audio>
+
+        </div>
+
+    </div>
+
+    <!-- QUOTES -->
+    <div class="fade-item" style="padding-bottom:50px;">
+
+        <h2 class="poem-main-title">✨</h2>
+
+        <div class="text-box">كُلُّ القُلُوبِ فَعِيدِ مِيلَادِكَ وُرُودْ .. يَا وَرْدَةً مَا تِشْبِهِكْ أَيُّ وَرْدَة</div>
+        <div class="text-box">لا السيفُ يفعلُ بي ما أنتِ فاعلة ٌولا لقاءُ عدوِّي مثلُ لقياكِلو باتَ سهمٌ من الأعداءِ في كبديما نالَ منِّي ما نالتهُ عيناكِ </div>
+
+        <div class="text-box">يقال أن الحياة ماهي إلا طريق سفر طويل .. مليء بالحفر والمطبات
+
+نتجاوزها ونكمل سيرنا الذي يتخلله بعض المحطات
+
+محطات نتوقف عندها مؤقتا للراحة والتزود بالطاقة كي نستمر ..
+
+نستمر نحو وجهتنا ذات النهاية الحتمية
+
+والمجهولة غالباً ..
+
+أسامة المسلم</div>
+
+    </div>
+
+</div>
+
+<audio id="clickSound">
+    <source src="click.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* INTRO MATRIX HEARTS & LYRICS SYNC */
+const mtxCanvas = document.getElementById("matrixCanvas");
+const mtxCtx = mtxCanvas.getContext("2d");
+const mainCanvas = document.getElementById("mainCanvas");
+const ctx = mainCanvas.getContext("2d");
+const introMusic = document.getElementById("introMusic");
+
+let introState = "off";
+let drops = [];
+let wordHearts = [];
+let currentIdx = -1;
+let introFinished = false;
+
+const lyrics = [
+    {start: 0, end: 0.2, txt: "3"}, {start: 0.3, end: 0.5, txt: "2"}, {start: 0.6, end: 0.7, txt: "1"},
+    {start: 0.8, end: 1.3, txt: "Ready?"}, {start: 1.4, end: 1.9, txt: "Let's"}, {start: 2.0, end: 2.6, txt: "go!"},
+    {start: 2.7, end: 3.2, txt: "🥁"}, {start: 3.3, end: 3.8, txt: "🥁"}, {start: 4.3, end: 5.0, txt: "🥁"},
+    {start: 5.1, end: 5.8, txt: "Happy"}, {start: 5.9, end: 6.4, txt: "Birthday"}, {start: 6.5, end: 7.0, txt: "To"}, {start: 7.1, end: 9.5, txt: "YOU!"}
+];
+
+function resizeIntroCanvases(){
+    mtxCanvas.width = mainCanvas.width = window.innerWidth;
+    mtxCanvas.height = mainCanvas.height = window.innerHeight;
+    drops = [];
+    for(let i = 0; i < window.innerWidth / 25; i++){
+        drops[i] = Math.random() * -50;
+    }
+    if(currentIdx !== -1 && lyrics[currentIdx]){
+        generateWordPoints(lyrics[currentIdx].txt);
+    }
+}
+
+function generateWordPoints(text){
+    wordHearts = [];
+    ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+    ctx.fillStyle = "white";
+    const fontSize = Math.min(90, Math.floor(window.innerWidth / 7));
+    ctx.font = `bold ${fontSize}px Arial`;
+    ctx.textAlign = "center";
+    ctx.fillText(text, mainCanvas.width / 2, mainCanvas.height / 2);
+
+    const data = ctx.getImageData(0, 0, mainCanvas.width, mainCanvas.height).data;
+    const gap = 4;
+    for(let y = 0; y < mainCanvas.height; y += gap){
+        for(let x = 0; x < mainCanvas.width; x += gap){
+            if(data[(y * mainCanvas.width + x) * 4 + 3] > 128){
+                wordHearts.push({x, y});
+            }
+        }
+    }
+    ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+}
+
+function drawMtx(){
+    mtxCtx.fillStyle = "rgba(0,0,0,0.15)";
+    mtxCtx.fillRect(0, 0, mtxCanvas.width, mtxCanvas.height);
+    mtxCtx.fillStyle = "#ff1493";
+    mtxCtx.font = "18px Arial";
+    drops.forEach((y, i) => {
+        mtxCtx.fillText("❤", i * 25, y * 20);
+        if(y * 20 > mtxCanvas.height && Math.random() > 0.975){
+            drops[i] = 0;
+        }
+        drops[i]++;
+    });
+}
+
+function updateLyrics(){
+    const time = introMusic.currentTime;
+    let fIdx = -1;
+    lyrics.forEach((l, i) => {
+        if(time >= l.start && time <= l.end) fIdx = i;
+    });
+
+    if(fIdx !== currentIdx){
+        currentIdx = fIdx;
+        if(fIdx !== -1){
+            generateWordPoints(lyrics[fIdx].txt);
+        }else{
+            wordHearts = [];
+        }
+    }
+
+    if((time >= 9.5 || introMusic.ended) && !introFinished){
+        introFinished = true;
+        finishIntroToOfficialPage();
+    }
+}
+
+function renderIntroSync(){
+    if(introState !== "playing") return;
+
+    drawMtx();
+    updateLyrics();
+
+    ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+    ctx.fillStyle = "#ff1493";
+    ctx.font = "8px Arial";
+    wordHearts.forEach(p => ctx.fillText("❤", p.x, p.y));
+
+    requestAnimationFrame(renderIntroSync);
+}
+
+function startIntroMatrixWithSong(){
+    resizeIntroCanvases();
+    introState = "playing";
+    introFinished = false;
+    currentIdx = -1;
+    wordHearts = [];
+
+    mtxCanvas.style.opacity = "1";
+    mainCanvas.style.opacity = "1";
+
+    introMusic.currentTime = 0;
+    introMusic.play().catch(() => {});
+
+    renderIntroSync();
+
+    introMusic.onended = () => {
+        if(!introFinished){
+            introFinished = true;
+            finishIntroToOfficialPage();
+        }
+    };
+}
+
+function finishIntroToOfficialPage(){
+    introMusic.pause();
+    mtxCanvas.style.opacity = "0";
+    mainCanvas.style.opacity = "0";
+
+    setTimeout(() => {
+        introState = "done";
+        mtxCanvas.style.display = "none";
+        mainCanvas.style.display = "none";
+
+        const mainContent = document.getElementById("main-content");
+        mainContent.style.display = "block";
+        requestAnimationFrame(() => {
+            mainContent.style.opacity = "1";
+        });
+
+        startBgHearts();
+        updateTimers();
+        setInterval(updateTimers, 1000);
+
+        setTimeout(() => {
+            bgCanvas.classList.add("blurred");
+            showItems();
+        }, 800);
+    }, 1200);
+}
+
+
+/* OFFICIAL PAGE BACKGROUND HEARTS */
+const bgCanvas = document.getElementById("bgCanvas");
+const bgCtx = bgCanvas.getContext("2d");
+const bgDrops = [];
+let bgStarted = false;
+
+function resizeBg(){
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+    bgDrops.length = 0;
+    for(let i = 0; i < window.innerWidth / 20; i++){
+        bgDrops[i] = Math.random() * -100;
+    }
+    if(introState !== "done"){
+        resizeIntroCanvases();
+    }
+}
+
+window.addEventListener("resize", resizeBg);
+resizeBg();
+
+function startBgHearts(){
+    if(bgStarted) return;
+    bgStarted = true;
+
+    function draw(){
+        bgCtx.fillStyle = "rgba(0,0,0,.1)";
+        bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+        bgCtx.fillStyle = "#ff1493";
+        bgCtx.font = "14px monospace";
+
+        bgDrops.forEach((y, i) => {
+            bgCtx.fillText("❤", i * 20, y * 20);
+            if(y * 20 > bgCanvas.height && Math.random() > 0.975){
+                bgDrops[i] = 0;
+            }
+            bgDrops[i]++;
+        });
+
+        requestAnimationFrame(draw);
+    }
+
+    draw();
+}
+
+
+/* TIMERS */
+function updateTimers(){
+
+    const birthDate = new Date("2012-11-16T00:00:00");
+    const now = new Date();
+
+    let ageDiff = now - birthDate;
+
+    let months = Math.floor(ageDiff / (1000*60*60*24*30.4375));
+    let ageDays = Math.floor(ageDiff / (1000*60*60*24));
+    let ageHours = Math.floor((ageDiff / (1000*60*60)) % 24);
+    let ageMins = Math.floor((ageDiff / (1000*60)) % 60);
+    let ageSecs = Math.floor((ageDiff / 1000) % 60);
+
+    document.getElementById("ageTimer").innerHTML=`
+        <div class="unit"><span>${months}</span><label>شهر</label></div>
+        <div class="unit"><span>${ageDays}</span><label>يوم</label></div>
+        <div class="unit"><span>${ageHours}</span><label>ساعة</label></div>
+        <div class="unit"><span>${ageMins}</span><label>دقيقة</label></div>
+        <div class="unit"><span>${ageSecs}</span><label>ثانية</label></div>
+    `;
+
+    let currentYear = now.getFullYear();
+    let nextBday = new Date(currentYear, 3, 28, 0, 0, 0);
+
+    if(now > nextBday){
+        nextBday = new Date(currentYear + 1, 3, 28, 0, 0, 0);
+    }
+
+    let remDiff = nextBday - now;
+
+    let remMonths = Math.floor(remDiff / (1000*60*60*24*30.4375));
+    let remDays = Math.floor((remDiff / (1000*60*60*24)) % 30);
+    let remHours = Math.floor((remDiff / (1000*60*60)) % 24);
+    let remMins = Math.floor((remDiff / (1000*60)) % 60);
+    let remSecs = Math.floor((remDiff / 1000) % 60);
+
+    let html = "";
+
+    if(remMonths > 0) html += `<div class="unit"><span>${remMonths}</span><label>شهر</label></div>`;
+    if(remDays > 0) html += `<div class="unit"><span>${remDays}</span><label>يوم</label></div>`;
+    if(remHours > 0) html += `<div class="unit"><span>${remHours}</span><label>ساعة</label></div>`;
+    if(remMins > 0) html += `<div class="unit"><span>${remMins}</span><label>دقيقة</label></div>`;
+    html += `<div class="unit"><span>${remSecs}</span><label>ثانية</label></div>`;
+
+    document.getElementById("nextBirthdayTimer").innerHTML = html;
+
+    if(
+        remSecs <= 0 &&
+        remMins <= 0 &&
+        remHours <= 0 &&
+        remDays <= 0 &&
+        !celebrateTriggered
+    ){
+        confetti({
+            particleCount: 200,
+            spread: 80,
+            origin: {y: .6},
+            colors: ['#ff1493', '#ffffff', '#ffd700']
+        });
+
+        celebrateTriggered = true;
+        setTimeout(() => {
+            celebrateTriggered = false;
+        }, 5000);
+    }
+}
+
+let celebrateTriggered = false;
+
+
+/* FADE EFFECT */
+async function showItems(){
+    const items = document.querySelectorAll(".fade-item");
+    for(let i = 0; i < items.length; i++){
+        items[i].classList.add("show");
+        await new Promise(r => setTimeout(r, 1000));
+    }
+}
+
+
+/* MUSIC PLAYER */
+const songs = [
+    {
+        title: "I Wanna Be Yours",
+        artist: "Arctic Monkeys",
+        file: "music/i-wanna-be-yours.mp3",
+        cover: "covers/i-wanna-be-yours.jpg"
+    },
+    {
+        title: "Still With You",
+        artist: "Jungkook",
+        file: "music/still-with-you.mp3",
+        cover: "covers/still-with-you.jpg"
+    },
+    {
+        title: "Shinunoga E-Wa",
+        artist: "Fujii Kaze",
+        file: "music/shinunoga-e-wa.mp3",
+        cover: "covers/shinunoga-e-wa.jpg"
+    }
+];
+
+const audio = document.getElementById("bgMusic");
+const playBtn = document.getElementById("playBtn");
+const albumCover = document.getElementById("albumCover");
+const songTitle = document.getElementById("songTitle");
+const artistName = document.getElementById("artistName");
+const progressFill = document.getElementById("progressFill");
+const progressBar = document.getElementById("progressBar");
+const currentTimeLabel = document.getElementById("currentTime");
+const durationLabel = document.getElementById("duration");
+const playerStatus = document.getElementById("playerStatus");
+const trackList = document.getElementById("trackList");
+
+let currentSong = 0;
+let isSeeking = false;
+
+function buildPlaylist(){
+    trackList.innerHTML = "";
+    songs.forEach((song, index) => {
+        const track = document.createElement("div");
+        track.className = "track";
+        track.dataset.index = index;
+
+        const img = document.createElement("img");
+        img.src = song.cover;
+        img.alt = "";
+
+        const info = document.createElement("div");
+        info.className = "track-info";
+
+        const name = document.createElement("div");
+        name.className = "track-name";
+        name.textContent = song.title;
+
+        const artist = document.createElement("div");
+        artist.className = "track-artist";
+        artist.textContent = song.artist;
+
+        const number = document.createElement("span");
+        number.className = "track-number";
+        number.textContent = String(index + 1).padStart(2, "0");
+
+        info.append(name, artist);
+        track.append(img, info, number);
+
+        track.addEventListener("click", () => {
+            loadSong(index, true);
+        });
+
+        trackList.appendChild(track);
+    });
+}
+
+function loadSong(index, autoplay = false){
+    currentSong = (index + songs.length) % songs.length;
+    const song = songs[currentSong];
+
+    audio.pause();
+    audio.src = song.file;
+    audio.load();
+
+    songTitle.textContent = song.title;
+    artistName.textContent = song.artist;
+
+    albumCover.classList.add("changing");
+    albumCover.onload = () => albumCover.classList.remove("changing");
+    albumCover.onerror = () => {
+        albumCover.classList.remove("changing");
+        albumCover.style.background = "#222";
+    };
+    albumCover.src = song.cover;
+
+    progressFill.style.width = "0%";
+    currentTimeLabel.textContent = "0:00";
+    durationLabel.textContent = "0:00";
+
+    playBtn.textContent = "▶";
+    playerStatus.textContent = "READY TO PLAY";
+
+    updateActiveTrack();
+    if(autoplay) playMusic();
+}
+
+async function playMusic(){
+    try{
+        await audio.play();
+        playBtn.textContent = "Ⅱ";
+        playerStatus.textContent = "NOW PLAYING";
+    }catch(error){
+        playBtn.textContent = "▶";
+        playerStatus.textContent = "TAP TO PLAY";
+        console.log("Audio playback error:", error);
+    }
+}
+
+function toggleMusic(){
+    if(audio.paused){
+        playMusic();
+    }else{
+        audio.pause();
+        playBtn.textContent = "▶";
+        playerStatus.textContent = "PAUSED";
+    }
+}
+
+function nextSong(){
+    loadSong(currentSong + 1, true);
+}
+
+function previousSong(){
+    if(audio.currentTime > 3){
+        audio.currentTime = 0;
+        return;
+    }
+    loadSong(currentSong - 1, true);
+}
+
+audio.addEventListener("ended", () => nextSong());
+
+function updateActiveTrack(){
+    document.querySelectorAll(".track").forEach((track, index) => {
+        track.classList.toggle("active", index === currentSong);
+    });
+}
+
+function formatTime(seconds){
+    if(!Number.isFinite(seconds)) return "0:00";
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+audio.addEventListener("timeupdate", () => {
+    if(isSeeking) return;
+    const percent = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+    progressFill.style.width = percent + "%";
+    currentTimeLabel.textContent = formatTime(audio.currentTime);
+});
+
+audio.addEventListener("loadedmetadata", () => {
+    durationLabel.textContent = formatTime(audio.duration);
+});
+
+progressBar.addEventListener("click", (e) => {
+    if(!audio.duration) return;
+    const rect = progressBar.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    audio.currentTime = Math.max(0, Math.min(1, percent)) * audio.duration;
+});
+
+let touchStartX = 0;
+let touchStartY = 0;
+const musicPlayer = document.getElementById("musicPlayer");
+
+musicPlayer.addEventListener("touchstart", (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+}, {passive: true});
+
+musicPlayer.addEventListener("touchend", (e) => {
+    const diffX = e.changedTouches[0].screenX - touchStartX;
+    const diffY = e.changedTouches[0].screenY - touchStartY;
+    if(Math.abs(diffX) < 65) return;
+    if(Math.abs(diffX) < Math.abs(diffY)) return;
+    if(diffX < 0) nextSong();
+    else previousSong();
+}, {passive: true});
+
+buildPlaylist();
+loadSong(0);
+
+
+/* LOGIN */
+function checkPass(){
+    if(document.getElementById("passInput").value === "16112012"){
+        document.getElementById("login-screen").style.display = "none";
+        startIntroMatrixWithSong();
+    }else{
+        alert("الباسورد غلط 😉");
+    }
+}
+
+document.getElementById("passInput").addEventListener("keydown", (e) => {
+    if(e.key === "Enter") checkPass();
+});
+
+
+/* CLICK SOUND */
+const clickSound = document.getElementById("clickSound");
+
+document.addEventListener("click", (e) => {
+    if(e.target.closest("button,a")){
+        clickSound.currentTime = 0;
+        clickSound.play().catch(() => {});
+    }
+});
+</script>
+
+</body>
+</html>
